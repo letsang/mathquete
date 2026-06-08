@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MathQuête — Entraînement 4ᵉ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#fff8ec;
+    --bg2:#fff1d6;
+    --ink:#2b2118;
+    --muted:#8a7a63;
+    --green:#3fb950;
+    --green-d:#2f9a3f;
+    --teal:#13b6a8;
+    --teal-d:#0f9489;
+    --gold:#ffb703;
+    --gold-d:#e09600;
+    --coral:#ff5d5d;
+    --coral-d:#e23f3f;
+    --sky:#48a7ff;
+    --sky-d:#2f8be6;
+    --violet:#a06bff;
+    --violet-d:#8451e6;
+    --paper:#ffffff;
+    --line:#efe2c8;
+    --shadow:#e7d8ba;
+    --lock:#cdbfa6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:'Nunito',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 500px at 50% -200px, #ffe9b8 0%, transparent 60%),
+      var(--bg);
+    overflow-x:hidden;
+  }
+  #app{max-width:480px;margin:0 auto;min-height:100%;position:relative;padding-bottom:30px}
+  .ff{font-family:'Fredoka',sans-serif}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  /* pressable 3D button (signature) */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;letter-spacing:.4px;
+    color:#fff;background:var(--green);border-radius:16px;padding:15px 20px;width:100%;
+    box-shadow:0 5px 0 var(--green-d);text-transform:uppercase;
+    transition:transform .05s, box-shadow .05s;user-select:none;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--green-d)}
+  .btn:disabled{background:#e7dcc7;box-shadow:0 5px 0 #d3c5a8;color:#fff;cursor:default}
+  .btn.teal{background:var(--teal);box-shadow:0 5px 0 var(--teal-d)}
+  .btn.coral{background:var(--coral);box-shadow:0 5px 0 var(--coral-d)}
+  .btn.ghost{background:#fff;color:var(--muted);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+  .btn.gold{background:var(--gold);box-shadow:0 5px 0 var(--gold-d);color:#5a3e00}
+
+  /* TOP BAR */
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(255,248,236,.92);backdrop-filter:blur(8px);
+    display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:2px solid var(--line)}
+  .stat{display:flex;align-items:center;gap:5px;font-family:'Fredoka';font-weight:600;font-size:18px}
+  .stat .ic{font-size:20px}
+  .stat.flame{color:#ff7a18}
+  .stat.gem{color:var(--teal-d)}
+  .stat.heart{color:var(--coral)}
+  .grow{flex:1}
+
+  /* PATH */
+  .wrap{padding:18px 18px 0}
+  .unit-head{
+    border-radius:20px;padding:18px 20px;color:#fff;margin:22px 0 8px;position:relative;overflow:hidden;
+    box-shadow:0 6px 0 rgba(0,0,0,.12);
+  }
+  .unit-head h2{margin:0;font-family:'Fredoka';font-size:21px;font-weight:600}
+  .unit-head p{margin:4px 0 0;font-weight:700;opacity:.92;font-size:13.5px}
+  .unit-head .lvlpill{position:absolute;right:16px;top:16px;background:rgba(0,0,0,.18);border-radius:30px;
+    padding:5px 12px;font-family:'Fredoka';font-size:13px;display:flex;align-items:center;gap:5px}
+  .path{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 6px}
+  .node{position:relative;display:flex;flex-direction:column;align-items:center}
+  .bubble{
+    width:74px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:30px;color:#fff;position:relative;transition:transform .08s;
+  }
+  .bubble:active{transform:translateY(3px)}
+  .bubble.done{box-shadow:0 6px 0 var(--gold-d);background:var(--gold)}
+  .bubble.current{box-shadow:0 6px 0 var(--uc-d);background:var(--uc);animation:bob 1.8s ease-in-out infinite}
+  .bubble.locked{background:#e3d6bd;box-shadow:0 6px 0 #cdbfa6;color:#b6a684}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .crowns{font-size:12px;margin-top:6px;color:var(--gold-d);font-weight:800;letter-spacing:1px;height:14px}
+  .startpop{position:absolute;top:-44px;left:50%;transform:translateX(-50%);background:#fff;border:2px solid var(--line);
+    border-radius:14px;padding:7px 14px;font-family:'Fredoka';color:var(--uc-d);box-shadow:0 4px 0 var(--line);
+    white-space:nowrap;font-size:14px;z-index:5}
+  .startpop:after{content:"";position:absolute;bottom:-9px;left:50%;transform:translateX(-50%) rotate(45deg);
+    width:14px;height:14px;background:#fff;border-right:2px solid var(--line);border-bottom:2px solid var(--line)}
+  .off1{margin-left:64px}.off2{margin-left:38px}.off3{margin-left:-38px}.off4{margin-left:-64px}.off5{margin-left:-38px}.off6{margin-left:38px}
+
+  /* SCREENS */
+  .screen{padding:24px 22px;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .center{display:flex;flex-direction:column;align-items:center;text-align:center}
+  h1.title{font-family:'Fredoka';font-size:30px;margin:8px 0 4px;font-weight:700}
+  .sub{color:var(--muted);font-weight:700;margin:0 0 22px;font-size:15px}
+  .field{width:100%;font-family:'Fredoka';font-size:20px;text-align:center;padding:15px;border-radius:16px;
+    border:2px solid var(--line);background:#fff;color:var(--ink);outline:none;margin-bottom:16px}
+  .field:focus{border-color:var(--teal)}
+  .avatars{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px}
+  .av{width:56px;height:56px;border-radius:16px;background:#fff;border:2px solid var(--line);font-size:28px;
+    display:flex;align-items:center;justify-content:center}
+  .av.sel{border-color:var(--teal);background:#e6fbf8;box-shadow:0 4px 0 var(--teal)}
+
+  /* LESSON */
+  .lesson-top{display:flex;align-items:center;gap:14px;padding:16px}
+  .quit{font-size:26px;color:var(--lock);font-family:'Fredoka';line-height:1}
+  .pbar{flex:1;height:16px;background:#ecdfc5;border-radius:20px;overflow:hidden}
+  .pfill{height:100%;background:var(--green);border-radius:20px;transition:width .35s;
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+  .qbody{padding:8px 22px 0}
+  .qlabel{font-family:'Fredoka';font-size:14px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+  .question{font-family:'Fredoka';font-size:27px;font-weight:600;line-height:1.3;margin:6px 0 24px;min-height:60px}
+  .question sup{font-size:.62em}
+  .frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;margin:0 3px}
+  .frac span{padding:0 6px}
+  .frac .num{border-bottom:3px solid currentColor;line-height:1.1}
+  .choices{display:flex;flex-direction:column;gap:12px}
+  .choice{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;font-family:'Fredoka';
+    font-size:21px;text-align:left;box-shadow:0 4px 0 var(--line);transition:transform .05s, box-shadow .05s}
+  .choice:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+  .choice.sel{border-color:var(--sky);background:#eaf4ff;box-shadow:0 4px 0 var(--sky)}
+  .choice.right{border-color:var(--green);background:#e9faec;box-shadow:0 4px 0 var(--green-d);color:var(--green-d)}
+  .choice.wrong{border-color:var(--coral);background:#ffeded;box-shadow:0 4px 0 var(--coral-d);color:var(--coral-d)}
+  .footer{position:fixed;left:0;right:0;bottom:0;z-index:40}
+  .footer .inner{max-width:480px;margin:0 auto;padding:16px 18px 22px;background:var(--paper);border-top:2px solid var(--line)}
+  .footer.ok .inner{background:#d7f7dd;border-top-color:#bfeecb}
+  .footer.no .inner{background:#ffe0e0;border-top-color:#f6c9c9}
+  .fb{display:flex;align-items:center;gap:10px;font-family:'Fredoka';font-size:18px;margin-bottom:12px}
+  .fb.ok{color:var(--green-d)}.fb.no{color:var(--coral-d)}
+  .fb small{display:block;font-family:'Nunito';font-weight:700;font-size:13.5px;color:var(--muted)}
+  .padbtm{height:120px}
+  .timerrow{display:flex;align-items:center;gap:10px;padding:0 16px 6px}
+  .timerbar{flex:1;height:9px;background:#ecdfc5;border-radius:20px;overflow:hidden}
+  .tfill{height:100%;width:100%;background:var(--teal);border-radius:20px;transition:width .12s linear, background .3s}
+  .tsec{font-size:15px;color:var(--muted);min-width:36px;text-align:right;font-weight:700}
+
+  /* COMPLETE */
+  .medal{font-size:88px;animation:pop .5s cubic-bezier(.2,1.4,.5,1)}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+  .statbox{display:flex;gap:12px;width:100%;margin:22px 0}
+  .sbi{flex:1;border-radius:16px;padding:3px;background:var(--gold)}
+  .sbi.t{background:var(--teal)}.sbi.c{background:var(--coral)}
+  .sbi .in{background:#fff;border-radius:13px;padding:12px 8px;text-align:center}
+  .sbi .k{font-family:'Fredoka';font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .sbi .v{font-family:'Fredoka';font-size:26px;font-weight:700}
+  .sbi.t .v{color:var(--teal-d)}.sbi .v{color:var(--gold-d)}.sbi.c .v{color:var(--coral-d)}
+
+  /* NAV */
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:35}
+  .nav .inner{max-width:480px;margin:0 auto;display:flex;background:#fff;border-top:2px solid var(--line);
+    padding:8px 6px;justify-content:space-around}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:14px;
+    font-family:'Fredoka';font-size:11px;color:var(--muted)}
+  .tab .ic{font-size:24px}
+  .tab.on{background:#eaf4ff;color:var(--sky-d)}
+
+  /* LEADERBOARD */
+  .lb-row{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;
+    padding:12px 14px;margin-bottom:10px}
+  .lb-row.me{border-color:var(--teal);background:#e9fbf8}
+  .rank{font-family:'Fredoka';font-size:18px;width:28px;text-align:center;color:var(--muted)}
+  .rank.top{color:var(--gold-d)}
+  .lb-av{width:44px;height:44px;border-radius:13px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:24px}
+  .lb-name{flex:1;font-family:'Fredoka';font-size:17px}
+  .lb-name small{display:block;color:#ff7a18;font-size:12px;font-weight:800}
+  .lb-xp{font-family:'Fredoka';color:var(--teal-d);font-size:16px}
+
+  .note{background:#fff7e3;border:2px dashed #ecd9a6;border-radius:14px;padding:12px 14px;color:#8a6d2e;
+    font-size:13px;font-weight:700;margin-top:10px}
+  .confetti{position:fixed;width:11px;height:16px;top:-20px;z-index:60;border-radius:2px;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ===================== STORAGE LAYER (persistent, with fallback) ===================== */
+
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  CONFIGURATION SUPABASE — remplis ces 2 lignes (voir notice)   ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+const SUPABASE_URL = "https://ghqohndgwcofxgrtoorz.supabase.co";   // ex : https://abcd1234.supabase.co
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdocW9obmRnd2NvZnhncnRvb3J6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA5MTUxMTIsImV4cCI6MjA5NjQ5MTExMn0.NTkLb1h3sJ2mDo3YdnMJL4yBsu7PYfnCHIgJh8tQexg";   // la clé "anon public" (Project Settings → API)
+
+const SUPA = (SUPABASE_URL && SUPABASE_KEY && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+const LS = {
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+function rowToProfile(r){
+  const p={userId:r.id,name:r.name,avatar:r.avatar,totalXP:r.total_xp||0,streakDays:r.streak||0,
+    lastActiveDate:r.last_active||'',dailyDate:r.daily_date||'',dailyXP:r.daily_xp||0,units:r.units||{}};
+  UNITS.forEach(u=>{if(!p.units[u.id])p.units[u.id]={crowns:0};});
+  return p;
+}
+function profileToRow(P){
+  return {name:P.name,avatar:P.avatar,total_xp:P.totalXP,streak:P.streakDays,
+    last_active:P.lastActiveDate||null,daily_date:P.dailyDate||null,daily_xp:P.dailyXP,units:P.units};
+}
+
+const mem = {};
+const Store = {
+  async get(k, shared=false){
+    try{ if(window.storage){ const r = await window.storage.get(k, shared); return r? r.value : null; } }
+    catch(e){ return mem[(shared?'s:':'p:')+k] ?? null; }
+    return mem[(shared?'s:':'p:')+k] ?? null;
+  },
+  async set(k,v, shared=false){
+    try{ if(window.storage){ await window.storage.set(k, v, shared); return; } }catch(e){}
+    mem[(shared?'s:':'p:')+k]=v;
+  },
+  async list(prefix, shared=false){
+    try{ if(window.storage){ const r = await window.storage.list(prefix, shared); return r? r.keys : []; } }catch(e){}
+    return Object.keys(mem).filter(x=>x.startsWith((shared?'s:':'p:')+prefix)).map(x=>x.slice(2));
+  }
+};
+
+/* ===================== MATH HELPERS ===================== */
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+function reduce(n,d){if(d<0){n=-n;d=-d;}const g=gcd(n,d);return [n/g,d/g];}
+function fracHTML(n,d){return `<span class="frac"><span class="num">${n}</span><span>${d}</span></span>`;}
+function fracStr(n,d){const[a,b]=reduce(n,d);return b===1?(''+a):(a+'/'+b);}
+function sgn(x){return x<0?('− '+Math.abs(x)):('+ '+x);}        // "+ 3" / "− 3" with space
+function lit(c,v){ // coefficient*variable display: 1x->x, -1x->-x, 0 ->''
+  if(c===0)return'';if(c===1)return v;if(c===-1)return'−'+v;return (c<0?'−':'')+Math.abs(c)+v;
+}
+function mcq(correct, distractors){
+  const set=[correct];
+  for(const d of distractors){ if(!set.includes(d)) set.push(d); if(set.length>=4)break; }
+  let g=0;
+  while(set.length<4 && g++<40){ const x=correct+ (R(0,1)?1:-1)*R(1,9); const s=''+x; if(!set.includes(s))set.push(s);}
+  return {type:'mcq', answer:correct, choices:shuffle(set.slice(0,4))};
+}
+
+/* ===================== QUESTION GENERATORS ===================== */
+const UNITS=[
+{ id:'rel', name:'Nombres relatifs', icon:'➕', color:'sky', desc:'Additionner, soustraire et multiplier les nombres positifs et négatifs.',
+  make(l){
+    const big=6+l*3;
+    const t=pick(['add','sub','mul','div','add','sub']);
+    if(t==='add'){const a=R(-big,big),b=R(-big,big);return{type:'num',q:`${a} + (${b}) = ?`,answer:a+b,hint:'On additionne ; deux signes opposés se soustraient.'};}
+    if(t==='sub'){const a=R(-big,big),b=R(-big,big);return{type:'num',q:`${a} − (${b}) = ?`,answer:a-b,hint:'Soustraire un nombre, c’est ajouter son opposé.'};}
+    if(t==='mul'){const a=R(-9,9),b=R(-9,9);return{type:'num',q:`(${a}) × (${b}) = ?`,answer:a*b,hint:'− × − = + ; − × + = −.'};}
+    const b=pick([2,3,4,5,6])*pick([-1,1]); const x=R(-7,7); const a=b*x; return{type:'num',q:`${a} ÷ (${b}) = ?`,answer:x,hint:'Règle des signes comme pour la multiplication.'};
+  }},
+{ id:'frac', name:'Fractions', icon:'½', color:'teal', desc:'Simplifier, additionner, multiplier et diviser des fractions.',
+  make(l){
+    const t=pick(l<2?['simp','mul','add']:['simp','add','sub','mul','div','add']);
+    if(t==='simp'){const k=R(2,6);let[n,d]=[R(1,7),R(2,8)];if(n===d)d++;return{type:'frac',q:`Simplifie : ${fracHTML(n*k,d*k)}`,answer:reduce(n,d),hint:'Divise en haut et en bas par leur PGCD.'};}
+    if(t==='add'){const d1=R(2,6),d2=R(2,6),n1=R(1,d1),n2=R(1,d2);const n=n1*d2+n2*d1,dd=d1*d2;return{type:'frac',q:`${fracHTML(n1,d1)} + ${fracHTML(n2,d2)} = ?`,answer:reduce(n,dd),hint:'Même dénominateur d’abord, puis on additionne les numérateurs.'};}
+    if(t==='sub'){let d1=R(2,6),d2=R(2,6),n1=R(1,d1),n2=R(1,d2);if(n1*d2<n2*d1){[n1,n2]=[n2,n1];[d1,d2]=[d2,d1];}const n=n1*d2-n2*d1,dd=d1*d2;return{type:'frac',q:`${fracHTML(n1,d1)} − ${fracHTML(n2,d2)} = ?`,answer:reduce(n,dd),hint:'Réduis au même dénominateur, puis soustrais.'};}
+    if(t==='mul'){const n1=R(1,6),d1=R(2,7),n2=R(1,6),d2=R(2,7);return{type:'frac',q:`${fracHTML(n1,d1)} × ${fracHTML(n2,d2)} = ?`,answer:reduce(n1*n2,d1*d2),hint:'On multiplie les numérateurs entre eux et les dénominateurs entre eux.'};}
+    const n1=R(1,6),d1=R(2,7),n2=R(1,6),d2=R(2,7);return{type:'frac',q:`${fracHTML(n1,d1)} ÷ ${fracHTML(n2,d2)} = ?`,answer:reduce(n1*d2,d1*n2),hint:'Diviser, c’est multiplier par l’inverse de la 2ᵉ fraction.'};
+  }},
+{ id:'pow', name:'Puissances', icon:'xⁿ', color:'violet', desc:'Calculer des puissances, puissances de 10 et écriture scientifique.',
+  make(l){
+    const t=pick(l<2?['val','val10','rule']:['val','val10','rule','sci']);
+    if(t==='val'){const a=R(2,7),n=R(2,3);return{type:'num',q:`${a}<sup>${n}</sup> = ?`,answer:Math.pow(a,n),hint:`${a}<sup>${n}</sup> veut dire ${a}×${a}${n>2?'×'+a:''}.`};}
+    if(t==='val10'){const n=R(2,6);return{type:'num',q:`10<sup>${n}</sup> = ?`,answer:Math.pow(10,n),hint:'10 suivi du nombre de zéros = l’exposant.'};}
+    if(t==='rule'){const a=R(2,5),m=R(2,4),n=R(2,4);const c=`${a}<sup>${m+n}</sup>`;return{...mcq(c,[`${a}<sup>${m*n}</sup>`,`${2*a}<sup>${m+n}</sup>`,`${a}<sup>${Math.abs(m-n)}</sup>`]),q:`${a}<sup>${m}</sup> × ${a}<sup>${n}</sup> = ?`,hint:'aᵐ × aⁿ = aᵐ⁺ⁿ : on additionne les exposants.'};}
+    const m=R(11,99)/10,e=R(3,6);const num=Math.round(m*Math.pow(10,e));const ms=String(m).replace('.',','),m10=String(m*10).replace('.',',');const c=`${ms} × 10<sup>${e}</sup>`;
+    return{...mcq(c,[`${ms} × 10<sup>${e-1}</sup>`,`${m10} × 10<sup>${e}</sup>`,`${ms} × 10<sup>${e+1}</sup>`]),q:`Écriture scientifique de ${num.toLocaleString('fr-FR')} :`,hint:'On place un seul chiffre avant la virgule, puis ×10 à la bonne puissance.'};
+  }},
+{ id:'calc', name:'Calcul littéral', icon:'𝑥', color:'coral', desc:'Réduire, développer, factoriser et substituer.',
+  make(l){
+    const t=pick(l<2?['red','dist','sub']:['red','dist','double','fact','sub']);
+    if(t==='red'){const a=R(1,6),b=R(1,9),c=R(1,6),d=R(1,9);const cx=a+c,k=b+d;const correct=`${lit(cx,'x')} + ${k}`;
+      return{...mcq(correct,[`${lit(a*c,'x')} + ${k}`,`${lit(cx,'x')} + ${b*d}`,`${lit(a+c+1,'x')} + ${k}`]),q:`Réduis : ${lit(a,'x')} + ${b} + ${lit(c,'x')} + ${d}`,hint:'On regroupe les termes en x ensemble, et les nombres ensemble.'};}
+    if(t==='dist'){const k=R(2,6),a=R(2,6),b=R(1,8);const correct=`${lit(k*a,'x')} + ${k*b}`;
+      return{...mcq(correct,[`${lit(k*a,'x')} + ${b}`,`${lit(a,'x')} + ${k*b}`,`${lit(k+a,'x')} + ${k*b}`]),q:`Développe : ${k}(${lit(a,'x')} + ${b})`,hint:'k(ax+b) = kax + kb : on multiplie k par chaque terme.'};}
+    if(t==='double'){const a=R(1,5),b=R(1,5);const correct=`x<sup>2</sup> + ${a+b}x + ${a*b}`;
+      return{...mcq(correct,[`x<sup>2</sup> + ${a*b}x + ${a+b}`,`x<sup>2</sup> + ${a+b}x + ${a+b}`,`2x + ${a+b}x + ${a*b}`]),q:`Développe : (x + ${a})(x + ${b})`,hint:'Chaque terme du 1ᵉ facteur multiplie chaque terme du 2ᵉ.'};}
+    if(t==='fact'){const k=pick([2,3,4,5]),a=R(2,5),b=R(1,6);const correct=`${k}(${lit(a,'x')} + ${b})`;
+      return{...mcq(correct,[`${k}(${lit(a*k,'x')} + ${b})`,`${k}(${lit(a,'x')} + ${b*k})`,`${k}x(${a} + ${b})`]),q:`Factorise : ${lit(k*a,'x')} + ${k*b}`,hint:'On cherche le facteur commun à mettre devant la parenthèse.'};}
+    const a=R(2,6),b=R(1,9),x=R(-4,6);return{type:'num',q:`Calcule ${lit(a,'x')} + ${b} pour x = ${x}`,answer:a*x+b,hint:`On remplace x par ${x} puis on calcule.`};
+  }},
+{ id:'eq', name:'Équations', icon:'⚖️', color:'green', desc:'Résoudre des équations du premier degré ax + b = c.',
+  make(l){
+    const a=R(2,6)*(l>=3?pick([-1,1]):1),x=R(-5,7),b=R(-8,8);const c=a*x+b;
+    return{type:'num',q:`Résous : ${lit(a,'x')} ${sgn(b)} = ${c}  →  x = ?`,answer:x,hint:'On isole x : on enlève le nombre, puis on divise par le coefficient.'};
+  }},
+{ id:'prop', name:'Proportions & %', icon:'%', color:'gold', desc:'Produit en croix, pourcentages, augmentations et vitesse.',
+  make(l){
+    const t=pick(['cross','pct','updown','speed']);
+    if(t==='cross'){const k=R(2,9),a=R(2,6),b=R(2,6);return{type:'num',q:`Produit en croix : ${fracHTML(a,b)} = ${fracHTML('?',b*k)}`,answer:a*k,hint:'On multiplie en croix : ? = a × (nouveau dénominateur) ÷ b.'};}
+    if(t==='pct'){const p=pick([10,20,25,50,5,75,30]),N=pick([20,40,60,80,120,200,160]);return{type:'num',q:`Combien font ${p}% de ${N} ?`,answer:N*p/100,hint:`${p}% = ${p}/100 ; on multiplie par ${N}.`};}
+    if(t==='updown'){const p=pick([10,20,25,50]),N=pick([40,80,120,200,160]);const up=pick([true,false]);
+      return{type:'num',q:`${N} € ${up?'augmente':'baisse'} de ${p}%. Nouveau prix ?`,answer:up?N*(1+p/100):N*(1-p/100),hint:up?'Prix + (pourcentage du prix).':'Prix − (pourcentage du prix).'};}
+    const v=pick([30,40,50,60,80,90]),t2=pick([2,3,4]);return{type:'num',q:`Une voiture roule à ${v} km/h pendant ${t2} h. Distance ?`,answer:v*t2,hint:'distance = vitesse × temps.'};
+  }},
+{ id:'pyth', name:'Pythagore', icon:'📐', color:'sky', desc:'Calculer une longueur dans un triangle rectangle.',
+  make(l){
+    const tr=pick([[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25]]);const k=l>=3?pick([1,2]):1;
+    const[a,b,c]=tr.map(x=>x*k);
+    if(pick([0,1])) return{type:'num',q:`Triangle rectangle, côtés ${a} et ${b}. Hypoténuse ?`,answer:c,hint:'hyp² = a² + b², puis on prend la racine carrée.'};
+    return{type:'num',q:`Hypoténuse = ${c}, un côté = ${a}. Autre côté ?`,answer:b,hint:'côté² = hyp² − autre côté².'};
+  }},
+{ id:'stat', name:'Statistiques', icon:'📊', color:'violet', desc:'Moyenne, médiane et étendue d’une série.',
+  make(l){
+    const n=pick([5,5,7]);const m=R(4,12);let v=[];let s=0;for(let i=0;i<n-1;i++){const x=R(2,18);v.push(x);s+=x;}
+    // adjust last to make integer mean m
+    const last=m*n-s; v.push(last); if(last<1||last>30){return this.make(l);} 
+    const t=pick(['moy','med','eten']);const sorted=[...v].sort((a,b)=>a-b);
+    if(t==='moy')return{type:'num',q:`Moyenne de : ${v.join(' ; ')} ?`,answer:m,hint:'Somme de toutes les valeurs ÷ nombre de valeurs.'};
+    if(t==='med')return{type:'num',q:`Médiane de : ${v.join(' ; ')} ?`,answer:sorted[(n-1)/2],hint:'On range dans l’ordre ; la médiane est la valeur du milieu.'};
+    return{type:'num',q:`Étendue de : ${v.join(' ; ')} ?`,answer:sorted[n-1]-sorted[0],hint:'Étendue = plus grande valeur − plus petite valeur.'};
+  }},
+];
+const AVATARS=['🦊','🐱','🐼','🦉','🐯','🐸','🦄','🐧','🐨','🦁','🐰','🐲'];
+const MAX_CROWN=5, LESSON_LEN=8, START_HEARTS=5, XP_RIGHT=10, XP_BONUS=20, DAILY_GOAL=50;
+
+/* ===================== STATE ===================== */
+let P=null;            // profile
+let view='loading';
+let L=null;            // lesson state
+
+const todayStr=()=>new Date().toISOString().slice(0,10);
+function ydayStr(){const d=new Date();d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);}
+const levelOf=xp=>Math.floor(xp/100)+1;
+
+async function loadProfile(){
+  if(SUPA){
+    const id=LS.get('mq_pid');
+    if(!id){P=null;return;}
+    try{
+      const {data,error}=await SUPA.from('players').select('*').eq('id',id).maybeSingle();
+      if(error||!data){P=null;LS.del('mq_pid');return;}
+      P=rowToProfile(data);
+    }catch(e){P=null;}
+    return;
+  }
+  const p=await Store.get('profile');
+  P=(p&&p.userId)?p:null;
+}
+async function createProfile(name,avatar){
+  const units={};UNITS.forEach(u=>units[u.id]={crowns:0});
+  if(SUPA){
+    try{
+      const {data,error}=await SUPA.from('players').insert({name,avatar,total_xp:0,streak:0,daily_xp:0,units}).select().single();
+      if(error||!data){alert("Connexion à la base impossible.\nVérifie l'URL et la clé Supabase, et que la table « players » existe.");return false;}
+      LS.set('mq_pid',data.id);P=rowToProfile(data);return true;
+    }catch(e){alert('Erreur de connexion à Supabase.');return false;}
+  }
+  P={userId:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,avatar,totalXP:0,streakDays:0,lastActiveDate:'',dailyDate:'',dailyXP:0,units};
+  await Store.set('profile',P);return true;
+}
+async function saveProfile(){
+  if(SUPA){ try{await SUPA.from('players').update(profileToRow(P)).eq('id',P.userId);}catch(e){} return; }
+  await Store.set('profile',P);
+}
+async function pushLeaderboard(){
+  if(SUPA)return;  // avec Supabase, le classement EST la table players
+  await Store.set('lb:'+P.userId,{name:P.name,avatar:P.avatar,totalXP:P.totalXP,streak:P.streakDays,updatedAt:Date.now()},true);
+}
+async function fetchLeaderboard(){
+  if(SUPA){
+    try{
+      const {data}=await SUPA.from('players').select('id,name,avatar,total_xp,streak').order('total_xp',{ascending:false}).limit(50);
+      return (data||[]).map(r=>({id:r.id,name:r.name,avatar:r.avatar,totalXP:r.total_xp||0,streak:r.streak||0}));
+    }catch(e){return [];}
+  }
+  const rows=[];const keys=await Store.list('lb:',true);
+  for(const k of keys){const v=await Store.get(k,true);if(v)rows.push({...v,id:k.slice(3)});}
+  return rows;
+}
+
+/* ===================== ANSWER CHECK ===================== */
+function parseFrac(s){s=String(s).trim().replace(',','.');if(s.includes('/')){const[a,b]=s.split('/');return[parseFloat(a),parseFloat(b)];}return[parseFloat(s),1];}
+function check(q,val){
+  if(q.type==='num'){const u=parseFloat(String(val).replace(',','.'));return Number.isFinite(u)&&Math.abs(u-q.answer)<1e-6;}
+  if(q.type==='frac'){const[n,d]=parseFrac(val);if(!Number.isFinite(n)||!Number.isFinite(d)||d===0)return false;const[rn,rd]=reduce(n,d);return rn===q.answer[0]&&rd===q.answer[1];}
+  if(q.type==='mcq'){return val===q.answer;}
+  return false;
+}
+function ansText(q){
+  if(q.type==='frac')return fracStr(q.answer[0],q.answer[1]);
+  if(q.type==='mcq')return q.answer.replace(/<[^>]+>/g,m=>m==='</sup>'?'':m.startsWith('<sup')?'^':'');
+  return ''+q.answer;
+}
+
+/* ===================== RENDER ===================== */
+const app=document.getElementById('app');
+function colorVars(c){const map={sky:['--sky','--sky-d'],teal:['--teal','--teal-d'],violet:['--violet','--violet-d'],coral:['--coral','--coral-d'],green:['--green','--green-d'],gold:['--gold','--gold-d']};return map[c]||map.teal;}
+
+function render(){
+  if(view==='loading'){app.innerHTML=`<div class="screen center" style="padding-top:120px"><div class="medal">🧮</div><p class="sub">Chargement…</p></div>`;return;}
+  if(view==='onboard'){renderOnboard();return;}
+  if(view==='home'){renderHome();return;}
+  if(view==='lesson'){renderLesson();return;}
+  if(view==='complete'){renderComplete();return;}
+  if(view==='board'){renderBoard();return;}
+  if(view==='profile'){renderProfile();return;}
+}
+
+/* ---- ONBOARDING ---- */
+let obName='', obAv=AVATARS[0];
+function renderOnboard(){
+  app.innerHTML=`
+  <div class="screen center" style="padding-top:46px">
+    <div class="medal" style="font-size:96px">🦊</div>
+    <h1 class="title">MathQuête</h1>
+    <p class="sub">L’entraînement de maths 4ᵉ qui rend accro 💪<br>Programme officiel France · 2026</p>
+    <input class="field" id="obn" placeholder="Ton prénom" maxlength="14" value="${obName}">
+    <div class="avatars" id="avs">${AVATARS.map(a=>`<button class="av ${a===obAv?'sel':''}" data-a="${a}">${a}</button>`).join('')}</div>
+    <button class="btn" id="go">C’est parti !</button>
+    <div class="note">🤝 Ton prénom, ton avatar et tes points seront visibles par les autres joueuses dans le classement partagé.</div>
+  </div>`;
+  document.getElementById('obn').addEventListener('input',e=>obName=e.target.value);
+  document.getElementById('avs').addEventListener('click',e=>{const b=e.target.closest('.av');if(!b)return;obAv=b.dataset.a;renderOnboard();});
+  document.getElementById('go').addEventListener('click',async()=>{
+    const nm=(document.getElementById('obn').value||'').trim();
+    if(!nm){document.getElementById('obn').focus();return;}
+    const btn=document.getElementById('go');btn.disabled=true;btn.textContent='…';
+    const ok=await createProfile(nm,obAv);
+    if(ok){view='home';render();}else{btn.disabled=false;btn.textContent='C’est parti !';}
+  });
+}
+
+/* ---- HOME / PATH ---- */
+function renderHome(){
+  const lvl=levelOf(P.totalXP), prog=P.totalXP%100;
+  const goalDate=P.dailyDate===todayStr()?P.dailyXP:0;
+  const ring=Math.min(100,Math.round(goalDate/DAILY_GOAL*100));
+  let html=`
+  <div class="topbar">
+    <div class="stat flame"><span class="ic">🔥</span>${P.streakDays}</div>
+    <div class="stat gem"><span class="ic">💎</span>${P.totalXP}</div>
+    <div class="grow"></div>
+    <div class="stat" style="color:var(--violet-d)"><span class="ic">⭐</span>Niv.${lvl}</div>
+  </div>
+  <div class="wrap">
+    <div style="display:flex;gap:12px;align-items:center;margin:4px 0 2px">
+      <div style="flex:1">
+        <div style="font-family:'Fredoka';font-size:14px;color:var(--muted)">Objectif du jour</div>
+        <div class="pbar" style="margin-top:6px"><div class="pfill" style="width:${ring}%"></div></div>
+      </div>
+      <div style="font-family:'Fredoka';color:var(--teal-d);font-size:15px">${goalDate}/${DAILY_GOAL} XP</div>
+    </div>`;
+  UNITS.forEach((u,i)=>{
+    const [c,cd]=colorVars(u.color);
+    const crowns=P.units[u.id].crowns;
+    const offs=['off1','off2','off3','off4','off5','off6'];
+    html+=`<div class="unit-head" style="background:var(${c});box-shadow:0 6px 0 var(${cd})">
+      <div class="lvlpill">${u.icon} ${Math.min(crowns,MAX_CROWN)}/${MAX_CROWN} 👑</div>
+      <h2>${u.name}</h2><p>${u.desc}</p></div>
+      <div class="path">`;
+    for(let n=0;n<MAX_CROWN;n++){
+      const done=n<crowns, current=n===crowns, locked=n>crowns;
+      const cls=done?'done':current?'current':'locked';
+      const style=current?`--uc:var(${c});--uc-d:var(${cd})`:'';
+      html+=`<div class="node ${offs[(i*MAX_CROWN+n)%offs.length]}">
+        ${current?`<div class="startpop" style="--uc-d:var(${cd})">JOUER</div>`:''}
+        <button class="bubble ${cls}" style="${style}" data-u="${u.id}" data-locked="${locked}">${locked?'🔒':done?'👑':u.icon}</button>
+      </div>`;
+    }
+    html+=`</div>`;
+  });
+  html+=`<div class="padbtm"></div></div>`;
+  html+=navHTML('home');
+  app.innerHTML=html;
+  app.querySelectorAll('.bubble').forEach(b=>b.addEventListener('click',()=>{
+    if(b.dataset.locked==='true')return;
+    startLesson(b.dataset.u);
+  }));
+  bindNav();
+}
+
+function navHTML(active){
+  const tabs=[['home','🏠','Parcours'],['board','🏆','Classement'],['profile','🦊','Profil']];
+  return `<div class="nav"><div class="inner">${tabs.map(t=>`<button class="tab ${t[0]===active?'on':''}" data-v="${t[0]}"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('')}</div></div>`;
+}
+function bindNav(){app.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{view=t.dataset.v;render();}));}
+
+/* ---- LESSON ---- */
+function startLesson(uid){
+  const u=UNITS.find(x=>x.id===uid);
+  const lvl=Math.min(P.units[uid].crowns+1,MAX_CROWN);
+  const qs=[];for(let i=0;i<LESSON_LEN;i++)qs.push(u.make(lvl));
+  L={uid,unit:u,lvl,qs,idx:0,hearts:START_HEARTS,correct:0,xp:0,phase:'ask',sel:null,lastOK:false,tick:null,limit:0,deadline:0,speed:false,timedOut:false};
+  view='lesson';render();
+}
+function beep(ok){try{const a=new(window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=ok?660:180;o.type=ok?'sine':'square';g.gain.setValueAtTime(.08,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.25);o.start();o.stop(a.currentTime+.26);}catch(e){}}
+
+function renderLesson(){
+  clearInterval(L.tick);
+  const q=L.qs[L.idx];
+  const pct=Math.round(L.idx/LESSON_LEN*100);
+  if(L.phase==='ask'){ L.limit=timeFor(q); L.deadline=Date.now()+L.limit*1000; }
+  let input='';
+  if(q.type==='mcq'){
+    input=`<div class="choices">${q.choices.map(c=>`<button class="choice ${L.sel===c?'sel':''} ${L.phase==='feedback'&&c===q.answer?'right':''} ${L.phase==='feedback'&&L.sel===c&&c!==q.answer?'wrong':''}" data-c="${c.replace(/"/g,'&quot;')}">${c}</button>`).join('')}</div>`;
+  } else {
+    const ph=q.type==='frac'?'ex : 3/4':'ta réponse';
+    input=`<input class="field" id="inp" inputmode="${q.type==='frac'?'text':'numeric'}" placeholder="${ph}" autocomplete="off" ${L.phase==='feedback'?'disabled':''} value="${L.sel??''}">`;
+  }
+  app.innerHTML=`
+    <div class="lesson-top">
+      <button class="quit" id="quit">✕</button>
+      <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+      <div class="stat heart"><span class="ic">❤️</span>${L.hearts}</div>
+    </div>
+    ${L.phase==='ask'?`<div class="timerrow"><div class="timerbar"><div class="tfill" id="tfill"></div></div><div class="tsec" id="tsec">${L.limit}s</div></div>`:''}
+    <div class="qbody">
+      <div class="qlabel">${L.unit.name} · niveau ${L.lvl}</div>
+      <div class="question">${q.q}</div>
+      ${input}
+    </div>
+    <div class="padbtm"></div>
+    <div class="footer ${L.phase==='feedback'?(L.lastOK?'ok':'no'):''}">
+      <div class="inner">
+        ${L.phase==='feedback'?`<div class="fb ${L.lastOK?'ok':'no'}">${L.lastOK?(L.speed?'⚡ Rapide ! +5 XP':'✅ Bravo !'):(L.timedOut?'⏱️ Temps écoulé !':'❌ Pas tout à fait')}
+          <small>${L.lastOK?'':'Réponse : <b>'+ansText(q)+'</b> — '}${q.hint}</small></div>`:''}
+        <button class="btn ${L.phase==='feedback'?(L.lastOK?'':'coral'):''}" id="act">${L.phase==='feedback'?'Continuer':'Vérifier'}</button>
+      </div>
+    </div>`;
+  document.getElementById('quit').addEventListener('click',()=>{if(confirm('Quitter la leçon ? Ta progression de cette leçon sera perdue.')){clearInterval(L.tick);view='home';render();}});
+  if(q.type==='mcq'){
+    app.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{
+      if(L.phase==='feedback')return;
+      L.sel=b.dataset.c;
+      app.querySelectorAll('.choice').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+    }));
+  }else{
+    const inp=document.getElementById('inp');
+    inp.addEventListener('input',e=>L.sel=e.target.value);
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('act').click();});
+    if(L.phase==='ask')setTimeout(()=>inp.focus(),50);
+  }
+  document.getElementById('act').addEventListener('click',onAct);
+  if(L.phase==='ask')startTick();
+}
+function timeFor(q){ if(['prop','pyth','stat'].includes(L.uid))return 35; return q.type==='mcq'?30:25; }
+function startTick(){
+  clearInterval(L.tick);
+  L.tick=setInterval(()=>{
+    const rem=L.deadline-Date.now();
+    const bar=document.getElementById('tfill'), sec=document.getElementById('tsec');
+    const p=Math.max(0,rem/(L.limit*1000));
+    if(bar){bar.style.width=(p*100)+'%';bar.style.background=p<.25?'var(--coral)':p<.5?'var(--gold)':'var(--teal)';}
+    if(sec)sec.textContent=Math.max(0,Math.ceil(rem/1000))+'s';
+    if(rem<=0){clearInterval(L.tick);onTimeout();}
+  },100);
+}
+function onTimeout(){
+  if(L.phase!=='ask')return;
+  L.lastOK=false;L.timedOut=true;L.speed=false;L.phase='feedback';L.hearts--;beep(false);renderLesson();
+}
+function onAct(){
+  const q=L.qs[L.idx];
+  if(L.phase==='ask'){
+    if(L.sel===null||L.sel==='')return;
+    clearInterval(L.tick);
+    const rem=L.deadline-Date.now();
+    const ok=check(q,L.sel);
+    L.lastOK=ok;L.timedOut=false;L.speed=false;
+    if(ok){L.correct++;L.xp+=XP_RIGHT; if(rem>L.limit*1000*0.5){L.xp+=5;L.speed=true;}}
+    else{L.hearts--;}
+    beep(ok);renderLesson();
+  } else {
+    L.phase='ask';L.sel=null;L.idx++;
+    if(L.hearts<=0||L.idx>=LESSON_LEN){finishLesson();return;}
+    renderLesson();
+  }
+}
+async function finishLesson(){
+  clearInterval(L.tick);
+  const completed=L.idx>=LESSON_LEN && L.hearts>0;   // finished all without dying
+  let gained=L.xp;
+  if(completed){gained+=XP_BONUS; if(P.units[L.uid].crowns<MAX_CROWN && L.lvl===P.units[L.uid].crowns+1){P.units[L.uid].crowns++;}}
+  // streak + daily
+  const today=todayStr();
+  if(P.dailyDate!==today){P.dailyDate=today;P.dailyXP=0;
+    if(P.lastActiveDate===ydayStr())P.streakDays+=1; else P.streakDays=1;}
+  P.lastActiveDate=today;P.dailyXP+=gained;P.totalXP+=gained;
+  L.result={completed,gained};
+  await saveProfile();await pushLeaderboard();
+  view='complete';render();
+  if(completed)burstConfetti();
+}
+
+/* ---- COMPLETE ---- */
+function renderComplete(){
+  const {completed,gained}=L.result;
+  app.innerHTML=`
+   <div class="screen center" style="padding-top:50px">
+     <div class="medal">${completed?'🏅':'💔'}</div>
+     <h1 class="title">${completed?'Leçon réussie !':'Plus de cœurs…'}</h1>
+     <p class="sub">${completed?'Tu gagnes une couronne 👑':'Pas grave, réessaie : c’est en répétant qu’on devient fort 💪'}</p>
+     <div class="statbox">
+       <div class="sbi"><div class="in"><div class="k">XP gagnés</div><div class="v">+${gained}</div></div></div>
+       <div class="sbi t"><div class="in"><div class="k">Bonnes rép.</div><div class="v">${L.correct}/${LESSON_LEN}</div></div></div>
+       <div class="sbi c"><div class="in"><div class="k">Cœurs</div><div class="v">${L.hearts}</div></div></div>
+     </div>
+     <button class="btn" id="again">${completed?'Continuer le parcours':'Réessayer'}</button>
+     <button class="btn ghost" id="hub" style="margin-top:12px">Retour au parcours</button>
+   </div>`;
+  document.getElementById('again').addEventListener('click',()=>{if(completed){view='home';render();}else{startLesson(L.uid);}});
+  document.getElementById('hub').addEventListener('click',()=>{view='home';render();});
+}
+function burstConfetti(){
+  const cols=['#ffb703','#13b6a8','#ff5d5d','#48a7ff','#a06bff','#3fb950'];
+  for(let i=0;i<70;i++){const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=cols[i%cols.length];
+    c.style.animation=`fall ${1+Math.random()*1.2}s ${Math.random()*.4}s ease-in forwards`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),2600);}
+}
+
+/* ---- LEADERBOARD ---- */
+async function renderBoard(){
+  app.innerHTML=`<div class="topbar"><div class="stat" style="color:var(--gold-d)"><span class="ic">🏆</span>Classement</div></div>
+    <div class="screen"><p class="sub">Chargement du classement…</p></div>${navHTML('board')}`;
+  bindNav();
+  let rows=await fetchLeaderboard();
+  if(!rows.length)rows.push({name:P.name,avatar:P.avatar,totalXP:P.totalXP,streak:P.streakDays,id:P.userId});
+  rows.sort((a,b)=>b.totalXP-a.totalXP);
+  const medals=['🥇','🥈','🥉'];
+  let html=`<div class="topbar"><div class="stat" style="color:var(--gold-d)"><span class="ic">🏆</span>Classement des copines</div></div><div class="screen">`;
+  rows.forEach((r,i)=>{
+    const me=r.id===P.userId;
+    html+=`<div class="lb-row ${me?'me':''}">
+      <div class="rank ${i<3?'top':''}">${i<3?medals[i]:(i+1)}</div>
+      <div class="lb-av">${r.avatar||'🦊'}</div>
+      <div class="lb-name">${r.name}${me?' (toi)':''}${r.streak?`<small>🔥 ${r.streak} j</small>`:''}</div>
+      <div class="lb-xp">💎 ${r.totalXP}</div>
+    </div>`;
+  });
+  html+=`<div class="note">Partage le lien de cet outil à tes copines : vous apparaîtrez toutes dans ce classement et pourrez vous défier 🔥</div>`;
+  html+=`<div class="padbtm"></div></div>${navHTML('board')}`;
+  app.innerHTML=html;bindNav();
+}
+
+/* ---- PROFILE ---- */
+function renderProfile(){
+  const lvl=levelOf(P.totalXP),prog=P.totalXP%100;
+  const totalCrowns=UNITS.reduce((s,u)=>s+P.units[u.id].crowns,0);
+  let html=`<div class="topbar"><div class="stat">👤 Profil</div></div><div class="screen center">
+    <div class="medal" style="font-size:84px">${P.avatar}</div>
+    <h1 class="title">${P.name}</h1>
+    <p class="sub">Niveau ${lvl} · ${prog}/100 XP avant le niveau ${lvl+1}</p>
+    <div class="pbar" style="width:100%"><div class="pfill" style="width:${prog}%"></div></div>
+    <div class="statbox">
+      <div class="sbi"><div class="in"><div class="k">XP total</div><div class="v">${P.totalXP}</div></div></div>
+      <div class="sbi t"><div class="in"><div class="k">Série</div><div class="v">🔥${P.streakDays}</div></div></div>
+      <div class="sbi c"><div class="in"><div class="k">Couronnes</div><div class="v">👑${totalCrowns}</div></div></div>
+    </div>
+    <button class="btn ghost" id="reset">Réinitialiser ma progression</button>
+    <div class="padbtm"></div></div>${navHTML('profile')}`;
+  app.innerHTML=html;bindNav();
+  document.getElementById('reset').addEventListener('click',async()=>{
+    if(confirm('Effacer toute ta progression et recommencer à zéro ?')){
+      P.totalXP=0;P.streakDays=0;P.dailyXP=0;P.lastActiveDate='';P.dailyDate='';UNITS.forEach(u=>P.units[u.id]={crowns:0});
+      await saveProfile();await pushLeaderboard();view='home';render();
+    }
+  });
+}
+
+/* ===================== BOOT ===================== */
+(async function(){
+  render();
+  await loadProfile();
+  view = P? 'home':'onboard';
+  render();
+})();
+</script>
+</body>
+</html>
